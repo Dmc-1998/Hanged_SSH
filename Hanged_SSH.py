@@ -379,15 +379,15 @@ class Hanged_Chain:
 
         """
         
-        colors = ['k', 'r']
-        ls = ['solid', 'dashed']
-        coord= [0.04, 0.95]
+        colors = ['k', 'r', 'g']
+        ls = ['solid', 'dashed', 'dotted']
+        coord= [0.04, 0.94]
         
         t = self.Map_Transmission(E, 'v', vs, show_imag=False)
         
         fig = plt.figure(dpi=300, figsize=(8,6))
         gs = gridspec.GridSpec(2, 2, width_ratios=[4, 2], 
-                               height_ratios=[0.1, 1], hspace=0.15, wspace=0.25)
+                               height_ratios=[0.1, 1], hspace=0.2, wspace=0.25)
         
         E_edges = np.linspace(E.min(), E.max(), len(E) + 1)
         var_edges = np.linspace(vs.min(), vs.max(), len(vs) + 1)
@@ -401,7 +401,7 @@ class Hanged_Chain:
         
         ax_main.plot(vs, Es, linewidth = 1, color = 'w', linestyle='dashed')
         
-        ax_main.vlines(x = vs_to_compare[1], ymin=-2, ymax=2, color='r')
+        ax_main.vlines(x = vs_to_compare, ymin=-2, ymax=2, color=colors)
         
         ax_main.set_xlabel(r'$v$ [$w$]', fontsize=letter_size+5)
         ax_main.set_ylabel(r'$E$ [$w$]', fontsize=letter_size+5)
@@ -418,14 +418,20 @@ class Hanged_Chain:
         
         ax_side = fig.add_subplot(gs[1, 1])
         
-        DOS = [] 
+        DOS = np.zeros((len(vs_to_compare), len(E_zoom))) 
         
-        for vv in vs_to_compare:
-            DOS.append(self.Density_of_States(E_zoom, vv, norm=True))
+        for i, vv in enumerate(vs_to_compare):
+            DOS[i] = self.Density_of_States(E_zoom, vv, norm=True)
+            if i == 1:
+                offset = 0.2*(np.max(DOS[1])-np.min(DOS[0]))
             
         
-        for dos, color, lss in zip(DOS, colors, ls):
-            ax_side.plot(dos, E_zoom, color=color, linewidth=1, linestyle=lss,
+        for i, (dos, color, lss) in enumerate(zip(DOS, colors, ls)):
+            ax_side.plot(dos-np.min(dos) + i*offset, 
+                         E_zoom, 
+                         color=color, 
+                         linewidth=1, 
+                         linestyle=lss,
                          rasterized=True)
             
                     
@@ -435,10 +441,12 @@ class Hanged_Chain:
         ax_side.tick_params(axis='y', left=True, labelleft=True)
         ax_side.tick_params(axis='x', bottom=False, labelbottom=False)
         ax_side.tick_params(labelsize=tick_size)
-        
+        ax_side.set_xlim(-offset/2, 1.5*(np.max(DOS[1])-np.min(DOS[0])))
+
         # ax_side.tick_params(axis='x', bottom=False, labelbottom=False)
-        ax_side.ticklabel_format(axis='x', style='plain')                    # <- sin offset
-        ax_side.get_xaxis().get_offset_text().set_visible(False)             # <- oculta cualquier offset residual
+        ax_side.ticklabel_format(axis='x', style='plain')         
+        ax_side.yaxis.get_offset_text().set_fontsize(14)           
+        ax_side.get_xaxis().get_offset_text().set_visible(False)  
     
         # Eje y en notación científica tipo "1e-4" (como en Trans+DOS)
         sfy = ScalarFormatter(useMathText=True)
@@ -464,4 +472,21 @@ class Hanged_Chain:
 
 
 chain  = Hanged_Chain(N=10, v=0.1, J=1, tc=0.33, Gamma=0.3, w=1)
-chain.Plot_Transmission_and_DOS(E=np.linspace(-2,2,1000), vs=np.linspace(0,1,200), E_zoom=np.linspace(-1e-4, 1e-4, 1000), save_fig=True)
+chain.Plot_Transmission_and_DOS(E=np.linspace(-2,2,1000), 
+                                vs=np.linspace(0,1,200), 
+                                E_zoom=np.linspace(-1e-4, 1e-4, 1000), 
+                                save_fig=True, 
+                                vs_to_compare=[1E-5, 0.1, 0.15],)
+
+#%%
+chain  = Hanged_Chain(N=10, v=0.2, J=1, tc=0.33, Gamma=0.3, w=1)
+chain.Map_Transmission(E=np.linspace(-2,2,1000), 
+                       var='Gamma', 
+                       map_values=np.linspace(0,2,200),)
+
+
+chain  = Hanged_Chain(N=10, v=1.1, J=1, tc=0.33, Gamma=0.3, w=1)
+chain.Map_Transmission(E=np.linspace(-2,2,1000), 
+                       var='Gamma', 
+                       map_values=np.linspace(0,2,200),)
+# %%
